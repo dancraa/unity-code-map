@@ -1,0 +1,12 @@
+{
+  "name": "unity-code-map",
+  "version": "1.0.0",
+  "description": "See how the C# of a Unity project fits together",
+  "type": "module",
+  "bin": { "unity-code-map": "cli.mjs" },
+  "files": ["cli.mjs", "index.html", "src", "vendor"],
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=18.3" },
+  "repository": "github:dancraa/unity-code-map",
+  "license": "MIT"
+}

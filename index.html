@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unity Code Map</title>
+<meta name="description" content="See how the C# of a Unity project fits together. Runs in your browser; your code is never uploaded.">
+<!-- Blocks every request to another site, so the code a project holds can't leave the page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<style>
+:root {
+  --bg: #f4f4f2; --panel: #ffffff; --ink: #1c1c1e; --muted: #6c6c72; --line: #dcdce0; --accent: #2f6fe4;
+  --group: #e6e6ea; --group-line: #b9b9c3; --group-open: #fbfbfa;
+  --mono: #3f78d8; --net: #8457d4; --so: #23916a; --editor: #6c7584; --static: #3c9aa6;
+  --plain: #c4c9d1; --small: #e3e5e9; --full: #d4860f;
+  --edge: #8a919e; --inh: #c8553d; --out: #e2572b; --in: #2f6fe4; --tip: #1c1c1e; --tip-ink: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececf0; --muted: #9a9aa3; --line: #34343a; --accent: #6c9bff;
+    --group: #2a2a30; --group-line: #4c4c56; --group-open: #19191c;
+    --mono: #4a82e2; --net: #9270df; --so: #2c9f74; --editor: #78818f; --static: #3fa3ae;
+    --plain: #4a4f58; --small: #33363c; --full: #f0a531;
+    --edge: #6a707c; --inh: #e0725a; --out: #ff7a45; --in: #6c9bff; --tip: #ececf0; --tip-ink: #141416;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141416; --panel: #1e1e21; --ink: #ececf0; --muted: #9a9aa3; --line: #34343a; --accent: #6c9bff;
+  --group: #2a2a30; --group-line: #4c4c56; --group-open: #19191c;
+  --mono: #4a82e2; --net: #9270df; --so: #2c9f74; --editor: #78818f; --static: #3fa3ae;
+  --plain: #4a4f58; --small: #33363c; --full: #f0a531;
+  --edge: #6a707c; --inh: #e0725a; --out: #ff7a45; --in: #6c9bff; --tip: #ececf0; --tip-ink: #141416;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px;
+  background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; font-size: 14px; font-weight: 650; }
+.muted { color: var(--muted); }
+button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 10px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+.btns { display: flex; gap: 6px; }
+.search { position: relative; }
+.search input { width: 260px; max-width: 70vw; font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; }
+#results { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; width: 420px; max-width: 90vw;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  max-height: 60vh; overflow: auto; }
+#results div { padding: 6px 10px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+#results div.on, #results div:hover { background: var(--bg); }
+#results small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+input[type=range] { width: 90px; }
+select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+main { flex: 1; display: flex; min-height: 0; }
+#stage { flex: 1; position: relative; min-width: 0; }
+#cy { position: absolute; inset: 0; }
+.file { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+aside { width: 420px; overflow-x: hidden; overflow-y: auto; overflow-wrap: anywhere; padding: 14px 18px 40px; background: var(--panel); border-left: 1px solid var(--line); }
+@media (max-width: 860px) {
+  main { flex-direction: column; }
+  aside { width: auto; height: 45%; border-left: 0; border-top: 1px solid var(--line); }
+}
+.legend { position: absolute; left: 12px; bottom: 12px; z-index: 5; padding: 8px 10px; font-size: 11.5px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: grid;
+  grid-template-columns: auto auto; gap: 3px 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 10px; border-radius: 3px; display: inline-block; border: 1px solid transparent; }
+.legend .hint { grid-column: 1 / -1; color: var(--muted); margin-top: 4px; }
+#tip { position: absolute; z-index: 10; pointer-events: none; background: var(--tip); color: var(--tip-ink);
+  padding: 4px 8px; border-radius: 6px; font-size: 12px; white-space: nowrap; display: none; }
+aside h2 { font-size: 17px; margin: 0 0 2px; word-break: break-word; }
+aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 0 6px; }
+.badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.badge { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.badge.rel { border-color: var(--full); color: var(--full); }
+.kv { color: var(--muted); font-size: 12px; word-break: break-word; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.list > div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 4px; border-radius: 4px; cursor: pointer; }
+.list > div:hover { background: var(--bg); }
+.list .w { flex: none; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.list small { color: var(--muted); }
+details { margin: 4px 0; }
+summary { cursor: pointer; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 4px; }
+.mem { font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; padding: 2px 4px; border-radius: 4px;
+  display: flex; gap: 6px; word-break: break-word; }
+.mem:hover { background: var(--bg); }
+.mem .v { width: 10px; flex: none; color: var(--muted); }
+.mem.flash { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.empty { color: var(--muted); padding: 30px 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+[hidden] { display: none !important; }
+#start { flex: 1; overflow: auto; display: grid; place-items: center; padding: 24px; }
+#start > div { max-width: 560px; }
+#start h2 { font-size: 22px; margin: 0 0 8px; }
+#start p { margin: 0 0 14px; font-size: 14px; }
+#drop { border: 2px dashed var(--group-line); border-radius: 12px; padding: 32px 20px; text-align: center; margin: 18px 0; background: var(--panel); }
+#drop.over { border-color: var(--accent); }
+#drop p:last-of-type { margin: 0; }
+#drop button { font-size: 15px; padding: 9px 18px; color: #fff; background: var(--mono); border-color: var(--mono); }
+#status { min-height: 1.5em; }
+#status.bad { color: var(--out); }
+dialog { width: min(520px, 92vw); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog h2 { margin: 0 0 12px; font-size: 16px; }
+dialog label { display: block; cursor: default; margin: 0 0 14px; }
+dialog small { display: block; color: var(--muted); margin: 2px 0 5px; }
+dialog input, dialog textarea { display: block; width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
+dialog textarea { height: 130px; resize: vertical; }
+dialog .btns { justify-content: flex-end; }
+</style>
+</head>
+<body>
+<section id="start" hidden>
+  <div>
+    <h2>Unity Code Map</h2>
+    <p>See how the C# of a Unity project fits together: assemblies, folders and classes, and what uses what.</p>
+    <div id="drop">
+      <p><button id="b-pick">Choose your project folder</button></p>
+      <p class="muted">or drop it here. The project folder or just its Assets both work.</p>
+      <input id="pick" type="file" webkitdirectory multiple hidden>
+    </div>
+    <p id="status" role="status"></p>
+    <p class="muted"><strong>Your code stays on your computer.</strong> The page reads it in your browser and is blocked from contacting any other site. Your browser may call choosing a folder an "upload"; nothing is uploaded.</p>
+  </div>
+</section>
+<header id="bar" hidden>
+  <h1 id="title">Unity Code Map</h1>
+  <div class="search">
+    <input id="q" type="search" placeholder="Find a class, folder or member   ( / )" autocomplete="off" spellcheck="false">
+    <div id="results" hidden></div>
+  </div>
+  <div class="btns">
+    <button id="b-fit" title="Fit everything in view">Fit</button>
+    <button id="b-level" title="Open every closed box one level">Open a level</button>
+    <button id="b-close" title="Close everything">Close all</button>
+  </div>
+  <label><input type="checkbox" id="f-editor"> Editor</label>
+  <label><input type="checkbox" id="f-tests"> Tests</label>
+  <label><input type="checkbox" id="f-third"> Third-party</label>
+  <label title="Auto draws every link only while the view is small; otherwise hover or select a box">Links
+    <select id="f-links"><option value="auto">Auto</option><option value="all">All</option><option value="focus">Hover &amp; selection</option></select></label>
+  <label title="Grid packs boxes in rows, users before what they use; Organic is a force layout">Layout
+    <select id="f-layout"><option value="grid">Grid</option><option value="organic">Organic</option></select></label>
+  <label title="Only show inheritance links"><input type="checkbox" id="f-inh"> Inheritance only</label>
+  <label title="Hide links with fewer references than this">Min refs <input type="range" id="f-min" min="1" max="40"> <output id="f-min-v"></output></label>
+  <div class="btns">
+    <button id="b-settings" title="Third-party folders, highlight and editor links">Settings</button>
+    <button id="b-refresh" title="Read the same folder again" hidden>Refresh</button>
+    <button id="b-save" title="Save this map as one file that opens offline" hidden>Save map</button>
+    <button id="b-other" title="Open another project" hidden>Open another</button>
+  </div>
+  <span id="stats" class="muted"></span>
+</header>
+<main id="map" hidden>
+  <div id="stage">
+    <div id="cy"></div>
+    <div id="tip"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--mono)"></i>MonoBehaviour</span>
+      <span><i class="sw" style="background:var(--net)"></i>NetworkBehaviour</span>
+      <span><i class="sw" style="background:var(--so)"></i>ScriptableObject</span>
+      <span><i class="sw" style="background:var(--editor)"></i>Editor tooling</span>
+      <span><i class="sw" style="background:var(--plain)"></i>Class</span>
+      <span><i class="sw" style="background:var(--static)"></i>Static class</span>
+      <span><i class="sw" style="background:var(--panel);border-color:var(--muted)"></i>Interface</span>
+      <span><i class="sw" style="background:var(--small)"></i>Enum · struct · delegate</span>
+      <span id="l-highlight" hidden><i class="sw" style="border:2px dashed var(--full)"></i><span id="l-highlight-name"></span></span>
+      <span><i class="sw" style="background:var(--inh);height:3px"></i>Inherits</span>
+      <div class="hint">Click a box to open it · right-click to close · hover to trace links · box height = lines of code</div>
+    </div>
+  </div>
+  <aside id="details"></aside>
+</main>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Settings</h2>
+    <label>Third-party folders<small>One per line, such as Assets/Plugins. Hidden unless Third-party is ticked.</small><textarea id="s-third" spellcheck="false"></textarea></label>
+    <label>Highlight a folder<small>Outlines everything inside it. Leave empty for none.</small><input id="s-highlight" spellcheck="false" placeholder="Assets/Scripts/Networking"></label>
+    <label>Open files in<small>What clicking a file or member does.</small><select id="s-editor"><option value="">Nothing</option><option value="vscode">VS Code</option><option value="cursor">Cursor</option><option value="rider">Rider</option></select></label>
+    <label>Project folder on this computer<small>Needed for VS Code and Cursor links, because browsers don't reveal it. Kept only in this browser.</small><input id="s-root" spellcheck="false" placeholder="C:/Projects/MyGame"></label>
+    <div class="btns"><button value="cancel">Cancel</button><button value="save" id="s-save">Save</button></div>
+  </form>
+</dialog>
+
+<script id="codemap-data" type="application/json"></script>
+<script src="vendor/cytoscape.min.js"></script>
+<script src="vendor/layout-base.js"></script>
+<script src="vendor/cose-base.js"></script>
+<script src="vendor/cytoscape-fcose.js"></script>
+<script src="src/parser.js" data-live></script>
+<script src="src/viewer.js"></script>
+<script src="src/open-project.js" data-live></script>
+</body>
+</html>
